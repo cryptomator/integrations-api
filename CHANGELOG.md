@@ -9,7 +9,9 @@ Changes to prior versions can be found on the [Github release page](https://gith
 
 ## [Unreleased](https://github.com/cryptomator/integrations-api/compare/1.10.1...HEAD)
 
-No changes yet.
+### Changed
+* The `cryptomator.updateMechanism` system property accepts a comma-separated list of class names; `UpdateMechanism.get()` returns the first one that is available
+* `IntegrationsLoader.loadSpecific(...)` only returns a service provider that is supported on the current operating system and passes its `@CheckAvailability` checks
 
 
 ## [1.10.1](https://github.com/cryptomator/integrations-api/releases/tag/1.10.1) - 2026-11-06

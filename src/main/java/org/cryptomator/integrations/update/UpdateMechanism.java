@@ -9,16 +9,32 @@ import org.jetbrains.annotations.Nullable;
 
 import java.net.http.HttpClient;
 import java.util.Optional;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
 
 @ApiStatus.Experimental
 public interface UpdateMechanism<T extends UpdateInfo<T>> extends NamedServiceProvider {
 
+	/**
+	 * Name of the system property holding a comma-separated list of fully qualified class names of update mechanisms, ordered by descending preference.
+	 */
 	String UPDATE_MECHANISM_PROPERTY = "cryptomator.updateMechanism";
 
+	/**
+	 * Loads the most preferred update mechanism listed in the {@value #UPDATE_MECHANISM_PROPERTY} system property that is available on this system.
+	 * <p>
+	 * Entries that do not denote a known update mechanism or whose update mechanism is not available are skipped.
+	 *
+	 * @return The first available update mechanism or empty if the property is not set or none of the listed update mechanisms is available
+	 */
 	@SuppressWarnings("rawtypes")
 	static Optional<UpdateMechanism> get() {
-		return Optional.ofNullable(System.getProperty(UPDATE_MECHANISM_PROPERTY))
-				.flatMap(name -> IntegrationsLoader.loadSpecific(UpdateMechanism.class, name));
+		return Optional.ofNullable(System.getProperty(UPDATE_MECHANISM_PROPERTY)).stream()
+				.flatMap(Pattern.compile(",")::splitAsStream)
+				.map(String::strip)
+				.filter(Predicate.not(String::isEmpty))
+				.flatMap(name -> IntegrationsLoader.loadSpecific(UpdateMechanism.class, name).stream()) // lazy: less preferred candidates are not even instantiated
+				.findFirst();
 	}
 
 	/**
