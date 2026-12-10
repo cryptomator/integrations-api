@@ -4,6 +4,11 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+
+import java.util.ServiceConfigurationError;
+import java.util.ServiceLoader;
+import java.util.stream.Stream;
 
 public class IntegrationsLoaderTest {
 
@@ -220,6 +225,100 @@ public class IntegrationsLoaderTest {
 
 			Assertions.assertFalse(IntegrationsLoader.passesInstanceAvailabilityCheck(new C1()));
 			Assertions.assertFalse(IntegrationsLoader.passesInstanceAvailabilityCheck(new C2()));
+		}
+
+	}
+
+	@Nested
+	@DisplayName("loadSpecific(...)")
+	public class LoadSpecific {
+
+		// @formatter:off
+		private static class Available {}
+
+		private static class OtherAvailable {}
+
+		@CheckAvailability
+		private static class StaticallyUnavailable {
+			@CheckAvailability public static boolean test() { return false; }
+		}
+
+		@CheckAvailability
+		private static class InstanceUnavailable {
+			@CheckAvailability public boolean test() { return false; }
+		}
+
+		@OperatingSystem(OperatingSystem.Value.UNKNOWN)
+		private static class UnsupportedOperatingSystem {}
+		// @formatter:on
+
+		@SuppressWarnings("unchecked")
+		private static ServiceLoader.Provider<Object> provider(Object instance) {
+			ServiceLoader.Provider<Object> provider = Mockito.mock(ServiceLoader.Provider.class);
+			Mockito.doReturn(instance.getClass()).when(provider).type();
+			Mockito.doReturn(instance).when(provider).get();
+			return provider;
+		}
+
+		@Test
+		@DisplayName("returns the provider with the given class name")
+		public void testLoadByName() {
+			var other = provider(new OtherAvailable());
+			var instance = new Available();
+
+			var result = IntegrationsLoader.loadSpecific(Stream.of(other, provider(instance)), Available.class.getName());
+
+			Assertions.assertSame(instance, result.orElseThrow());
+			Mockito.verify(other, Mockito.never()).get();
+		}
+
+		@Test
+		@DisplayName("unknown class name yields empty result")
+		public void testLoadUnknown() {
+			var result = IntegrationsLoader.loadSpecific(Stream.of(provider(new Available())), "com.example.Unknown");
+
+			Assertions.assertTrue(result.isEmpty());
+		}
+
+		@Test
+		@DisplayName("provider failing its static availability check is not instantiated")
+		public void testLoadStaticallyUnavailable() {
+			var provider = provider(new StaticallyUnavailable());
+
+			var result = IntegrationsLoader.loadSpecific(Stream.of(provider), StaticallyUnavailable.class.getName());
+
+			Assertions.assertTrue(result.isEmpty());
+			Mockito.verify(provider, Mockito.never()).get();
+		}
+
+		@Test
+		@DisplayName("provider failing its instance availability check yields empty result")
+		public void testLoadInstanceUnavailable() {
+			var result = IntegrationsLoader.loadSpecific(Stream.of(provider(new InstanceUnavailable())), InstanceUnavailable.class.getName());
+
+			Assertions.assertTrue(result.isEmpty());
+		}
+
+		@Test
+		@DisplayName("provider for a different operating system is not instantiated")
+		public void testLoadUnsupportedOperatingSystem() {
+			var provider = provider(new UnsupportedOperatingSystem());
+
+			var result = IntegrationsLoader.loadSpecific(Stream.of(provider), UnsupportedOperatingSystem.class.getName());
+
+			Assertions.assertTrue(result.isEmpty());
+			Mockito.verify(provider, Mockito.never()).get();
+		}
+
+		@Test
+		@DisplayName("provider failing to instantiate yields empty result")
+		public void testLoadFailingInstantiation() {
+			var provider = provider(new Available());
+			Mockito.doThrow(new ServiceConfigurationError("FAIL")).when(provider).get();
+
+			var result = IntegrationsLoader.loadSpecific(Stream.of(provider), Available.class.getName());
+
+			Assertions.assertTrue(result.isEmpty());
 		}
 
 	}
