@@ -42,6 +42,7 @@
 		<mvn-source.version>3.4.0</mvn-source.version>
 		<mvn-surefire.version>3.7.0</mvn-surefire.version>
 		<mvn-javadoc.version>3.12.0</mvn-javadoc.version>
+		<mvn-dependency.version>3.11.0</mvn-dependency.version>
 		<mvn-gpg.version>3.2.8</mvn-gpg.version>
 		<central-publishing.version>0.12.0</central-publishing.version>
 	</properties>
@@ -181,6 +182,7 @@
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-dependency-plugin</artifactId>
+				<version>${mvn-dependency.version}</version>
 				<executions>
 					<execution>
 						<id>get-mockito-agent-path</id>
