@@ -7,7 +7,8 @@ on:
   pull_request:
     branches: [develop]
   schedule:
-    - cron: '0 8 * * 0'
+    # every 6 days, so the Maven cache on develop is accessed before GitHub evicts it after 7 days without access
+    - cron: '0 8 */6 * *'
 
 jobs:
   analyse:
@@ -28,7 +29,13 @@ jobs:
       with:
         distribution: 'temurin'
         java-version: 25
-        cache: 'maven'
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.m2/repository
+          ~/.m2/wrapper
+        key: maven-${{ runner.os }}-${{ hashFiles('**/pom.xml', '**/maven-wrapper.properties') }}
+        restore-keys: maven-${{ runner.os }}-
     - name: Initialize CodeQL
       uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
       with:
