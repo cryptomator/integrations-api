@@ -14,6 +14,11 @@ Implementations of the Integrations API can be found here:
 - https://github.com/cryptomator/integrations-mac
 - https://github.com/cryptomator/integrations-linux
 
+## Config
+
+This project uses the following JVM properties:
+* `cryptomator.updateMechanism` - Comma-separated list of fully qualified class names of update mechanisms, ordered by descending preference (e.g. `org.cryptomator.windows.update.InstallerUpdateMechanism`). `UpdateMechanism.get()` returns the first listed update mechanism that is supported on the current operating system and available. Unknown or unavailable entries are skipped. If the property is not set or none of the listed update mechanisms is available, no update mechanism is used.
+
 ## Building
 
 Required dependency:
