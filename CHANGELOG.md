@@ -7,6 +7,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 The changelog starts with version 1.7.0.
 Changes to prior versions can be found on the [Github release page](https://github.com/cryptomator/integrations-api/releases).
 
+## [1.11.0](https://github.com/cryptomator/integrations-api/releases/tag/1.11.0) - 2026-12-15
+
+### Changed
+* The `cryptomator.updateMechanism` system property accepts a comma-separated list of class names; `UpdateMechanism.get()` returns the first one that is available
+* `IntegrationsLoader.loadSpecific(...)` only returns a service provider that is supported on the current operating system and passes its `@CheckAvailability` checks
+* Updated dependencies:
+  - `com.fasterxml.jackson.core:jackson-databind` from `2.21.8` to `2.21.9`
+
+
 ## [1.10.1](https://github.com/cryptomator/integrations-api/releases/tag/1.10.1) - 2026-11-06
 
 ### Changed
