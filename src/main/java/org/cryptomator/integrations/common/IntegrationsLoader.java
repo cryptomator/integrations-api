@@ -45,17 +45,25 @@ public class IntegrationsLoader {
 	}
 
 	/**
-	 * Loads a specific service provider by its implementation class name.
+	 * Loads a specific service provider by its implementation class name, provided that it is supported on the current operating system and passes its {@link CheckAvailability availability checks}.
 	 * @param clazz Service class
 	 * @param implementationClassName fully qualified class name of the implementation
-	 * @return Optional of the service provider if found
+	 * @return Optional of the service provider or empty if there is no such service provider or it is not supported
 	 * @param <T> Type of the service
 	 */
 	public static <T> Optional<T> loadSpecific(Class<T> clazz, String implementationClassName) {
-		return ServiceLoader.load(clazz, getClassLoader()).stream()
+		return loadSpecific(ServiceLoader.load(clazz, getClassLoader()).stream(), implementationClassName);
+	}
+
+	@VisibleForTesting
+	static <T> Optional<T> loadSpecific(Stream<ServiceLoader.Provider<T>> providers, String implementationClassName) {
+		return providers
 				.filter(provider -> provider.type().getName().equals(implementationClassName))
-				.map(ServiceLoader.Provider::get)
-				.findAny();
+				.filter(IntegrationsLoader::isSupportedOperatingSystem)
+				.filter(IntegrationsLoader::passesStaticAvailabilityCheck)
+				.flatMap(IntegrationsLoader::instantiateServiceProvider)
+				.filter(IntegrationsLoader::passesInstanceAvailabilityCheck)
+				.findFirst();
 	}
 
 	/**
